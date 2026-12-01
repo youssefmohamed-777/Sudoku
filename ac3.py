@@ -15,3 +15,57 @@
 #
 # NOTES / DECISIONS:
 #   - (write design decisions here so you can explain them in the discussion)
+from collections import deque
+
+def revise(csp,cellA,cellB):
+    domains=csp["domains"]
+    removed=[]
+    for vA in domains[cellA].copy():
+        consistent=False
+        for vB in domains[cellB].copy():
+            if vA!=vB:
+                consistent=True
+                break
+        if not consistent :
+            domains[cellA].remove(vA)
+            removed.append(vA) 
+    
+    return removed
+
+def ac3(csp,trace=None):
+    queue=deque(csp["arcs"])
+    domains = csp["domains"]
+    peers = csp["peers"]
+
+    round_number = 0 
+    
+    while queue:
+        cellA , cellB =queue.popleft()
+        round_number+=1
+        removed=revise(csp,cellA,cellB)
+        
+        # If domain became empty, CSP is inconsistent
+        if not domains[cellA]:
+            return False
+        
+        added=[]
+        if removed :
+            for peer in peers[cellA]:
+                if peer !=cellB:
+                    added.append((peer,cellA))
+                    queue.append((peer,cellA))  
+                    
+        # Record the revision in trace
+        if trace is not None:
+            trace.append({
+                "round": round_number,
+                "arc": (cellA, cellB),
+                "recently removed": removed,
+                "domain_after": domains[cellA].copy(),
+                "recently added to queue":added,
+                "full queue":list(queue)
+            })
+            
+    return True          
+                
+                
